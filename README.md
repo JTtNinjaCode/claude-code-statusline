@@ -57,6 +57,35 @@ All colors use the official Claude / Anthropic brand palette:
    }
    ```
 
+## How it works
+
+Claude Code supports a custom `statusLine` command that is called on every render cycle. The script receives a JSON payload via stdin containing session data, and outputs up to 3 lines of ANSI-colored text that Claude Code renders below the prompt.
+
+```
+Claude Code  →  JSON via stdin  →  statusline.sh  →  ANSI text  →  rendered below prompt
+```
+
+**Data sources**
+
+The script combines two sources to build the display:
+
+1. **JSON input** (provided by Claude Code at runtime):
+   - Model name
+   - Current working directory
+   - Cost, context window usage percentage, token counts
+   - Rate limit percentages and reset timestamps
+   - Vim mode, active subagent name
+
+2. **Filesystem** (read directly by the script):
+   - Enabled plugins — parsed from `settings.json` / `settings.local.json`
+   - Memory files — counted from `~/.claude/projects/<project>/memory/`
+   - CLAUDE.md files — walked from project root up through parent dirs to `$HOME`, plus `~/.claude/CLAUDE.md`
+   - Git info — branch, modified/added/deleted file counts, remote URL
+
+**Progress bars**
+
+All three progress bars (context, 5h rate limit, 7d rate limit) use the same `make_bar` function with rounded fill calculation `(pct * width + 50) / 100`. Color transitions follow the brand palette: green (< 50%) → orange (50–79%) → red (≥ 80%).
+
 ## Context prefix tracking
 
 The `plugin·N mem·N md·N` display on line 1 reflects the actual context prefix composition for the current session:
